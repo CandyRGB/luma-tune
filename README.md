@@ -1,7 +1,19 @@
-# LumaTune
+<p align="center">
+  <img src="apps/lumatune/ui/icons/lumatune.png" alt="LumaTune app icon" width="88" height="88">
+</p>
+
+<h1 align="center">LumaTune</h1>
 
 <p align="center">
-  <a href="README.zh.md">简体中文</a> · <b>English</b>
+  <img src="https://img.shields.io/badge/Windows-x64-0078D4?style=flat-square" alt="Windows x64">
+  <img src="https://img.shields.io/badge/Rust-2024-B7410E?style=flat-square&amp;logo=rust&amp;logoColor=white" alt="Rust 2024 edition">
+  <img src="https://img.shields.io/badge/Slint-1.18.1-2379F4?style=flat-square" alt="Slint 1.18.1">
+  <img src="https://img.shields.io/badge/Installer-NSIS%203-4A5568?style=flat-square" alt="NSIS 3 installer">
+</p>
+
+
+<p align="center">
+  <a href="README.zh.md" lang="zh-CN">简体中文</a> · <strong lang="en">English</strong>
 </p>
 
 > A picture tuner for Windows games with display adjustments and post-processing for borderless windows. LumaTune runs outside the game process.

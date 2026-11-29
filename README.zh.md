@@ -1,7 +1,19 @@
-# LumaTune
+<p align="center">
+  <img src="apps/lumatune/ui/icons/lumatune.png" alt="LumaTune 应用图标" width="88" height="88">
+</p>
+
+<h1 align="center">LumaTune</h1>
 
 <p align="center">
-  <b>简体中文</b> · <a href="README.md">English</a>
+  <img src="https://img.shields.io/badge/Windows-x64-0078D4?style=flat-square" alt="Windows x64">
+  <img src="https://img.shields.io/badge/Rust-2024-B7410E?style=flat-square&amp;logo=rust&amp;logoColor=white" alt="Rust 2024 版">
+  <img src="https://img.shields.io/badge/Slint-1.18.1-2379F4?style=flat-square" alt="Slint 1.18.1">
+  <img src="https://img.shields.io/badge/Installer-NSIS%203-4A5568?style=flat-square" alt="NSIS 3 安装包">
+</p>
+
+
+<p align="center">
+  <strong lang="zh-CN">简体中文</strong> · <a href="README.md" lang="en">English</a>
 </p>
 
 > 一款面向游戏场景的 Windows 画面调校工具。LumaTune 提供显示调校和无边框窗口画面后处理，无需向游戏进程注入代码。
