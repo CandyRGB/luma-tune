@@ -1116,6 +1116,16 @@ fn fill_bindings(ui: &AppWindow, rt: &Runtime) {
                 entry.preset.bindings.iter().map(move |exe| BindingDisplay {
                     index: index as i32,
                     executable: exe.as_str().into(),
+                    initial: Path::new(exe)
+                        .file_stem()
+                        .and_then(|name| name.to_str())
+                        .unwrap_or(exe)
+                        .chars()
+                        .find(|ch| ch.is_alphanumeric())
+                        .and_then(|ch| ch.to_uppercase().next())
+                        .unwrap_or('?')
+                        .to_string()
+                        .into(),
                     icon: rt
                         .application_icons
                         .get(&exe.to_ascii_lowercase())

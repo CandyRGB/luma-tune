@@ -4,13 +4,6 @@ import { IconAction } from "../components/actions.slint";
 import { Body, Caption, Design, Hairline, Surface } from "../components/style.slint";
 import { BindingDisplay } from "../models.slint";
 
-component CardGlyph inherits Image {
-    width: 20px;
-    height: 20px;
-    colorize: Design.text;
-    accessible-role: none;
-}
-
 component BindingRow inherits Rectangle {
     in property <BindingDisplay> rule;
     in property <[ComboBoxItem]> presets;
@@ -32,8 +25,18 @@ component BindingRow inherits Rectangle {
                 image-fit: contain;
                 source: root.rule.icon;
             }
-            if root.rule.icon.width == 0: CardGlyph {
-                source: @image-url("@winui-icons/document_16_regular.svg");
+            if root.rule.icon.width == 0: Rectangle {
+                width: 24px;
+                height: 24px;
+                border-radius: 4px;
+                background: Design.soft-blue;
+                Body {
+                    width: parent.width;
+                    height: parent.height;
+                    text: root.rule.initial;
+                    horizontal-alignment: center;
+                    accessible-role: none;
+                }
             }
         }
         VerticalLayout {
