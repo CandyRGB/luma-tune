@@ -11,8 +11,8 @@ use std::time::Duration;
 use lumatune_core::{FilterParams, PostProcessParams, Preset, Ramp};
 use lumatune_win::postprocess;
 use lumatune_win::presets::StoredPreset;
-use lumatune_win::settings::{self, DesktopPreset, Settings, ThemeMode};
-use lumatune_win::{app_icons, display, file_picker, foreground, presets, state};
+use lumatune_win::settings::{self, CloseBehavior, DesktopPreset, Settings, ThemeMode};
+use lumatune_win::{app_icons, display, file_picker, foreground, presets, startup, state};
 use raw_window_handle::{HasWindowHandle, RawWindowHandle};
 use slint::winit_030::{EventResult, WinitWindowAccessor, winit::event::WindowEvent};
 use slint::{
@@ -363,6 +363,7 @@ fn main() -> Result<(), slint::PlatformError> {
     let preview = install_preview(&ui, &runtime);
     install_bindings(&ui, &runtime);
     install_desktop(&ui, &runtime);
+    install_window_preferences(&ui, &runtime);
 
     let weak = ui.as_weak();
     let rt = runtime.clone();
@@ -492,6 +493,94 @@ fn main() -> Result<(), slint::PlatformError> {
     result
 }
 
+fn install_window_preferences(ui: &AppWindow, runtime: &Rc<RefCell<Runtime>>) {
+    ui.set_close_mode(
+        runtime
+            .borrow()
+            .settings
+            .close_behavior
+            .map_or(-1, CloseBehavior::index),
+    );
+    match startup::enabled() {
+        Ok(enabled) => ui.set_startup_enabled(enabled),
+        Err(error) => ui.invoke_notify(
+            InfoSeverity::Error,
+            "无法读取开机自启动设置".into(),
+            error.to_string().into(),
+        ),
+    }
+
+    let weak = ui.as_weak();
+    ui.on_pick_startup(move |enabled| {
+        let Some(ui) = weak.upgrade() else { return };
+        if let Err(error) = startup::set_enabled(enabled) {
+            ui.set_startup_enabled(startup::enabled().unwrap_or(!enabled));
+            ui.invoke_notify(
+                InfoSeverity::Error,
+                "无法更改开机自启动设置".into(),
+                error.to_string().into(),
+            );
+        }
+    });
+
+    let weak = ui.as_weak();
+    let rt = runtime.clone();
+    ui.on_save_close_behavior(move |index| {
+        let (Some(ui), Some(behavior)) = (weak.upgrade(), CloseBehavior::from_index(index)) else {
+            return false;
+        };
+        let mut rt = rt.borrow_mut();
+        if rt.settings.close_behavior != Some(behavior) {
+            let mut prefs = rt.settings.clone();
+            prefs.close_behavior = Some(behavior);
+            if let Err(error) = settings::save(&prefs) {
+                ui.set_close_mode(rt.settings.close_behavior.map_or(-1, CloseBehavior::index));
+                ui.invoke_notify(
+                    InfoSeverity::Error,
+                    "关闭行为保存失败".into(),
+                    error.to_string().into(),
+                );
+                return false;
+            }
+            rt.settings = prefs;
+        }
+        ui.set_close_mode(behavior.index());
+        true
+    });
+
+    let weak = ui.as_weak();
+    ui.on_close_with_behavior(move |index| {
+        let (Some(ui), Some(behavior)) = (weak.upgrade(), CloseBehavior::from_index(index)) else {
+            return;
+        };
+        apply_close_behavior(&ui, behavior);
+        let _ = ui.hide();
+    });
+
+    let weak = ui.as_weak();
+    let rt = runtime.clone();
+    ui.window().on_close_requested(move || {
+        let Some(ui) = weak.upgrade() else {
+            return CloseRequestResponse::HideWindow;
+        };
+        let behavior = rt.borrow().settings.close_behavior;
+        if let Some(behavior) = behavior {
+            apply_close_behavior(&ui, behavior);
+            CloseRequestResponse::HideWindow
+        } else {
+            ui.invoke_prompt_close_behavior();
+            CloseRequestResponse::KeepWindowShown
+        }
+    });
+}
+
+fn apply_close_behavior(ui: &AppWindow, behavior: CloseBehavior) {
+    ui.invoke_select_capture_source(-1);
+    if behavior == CloseBehavior::Exit {
+        let _ = slint::quit_event_loop();
+    }
+}
+
 fn run_with_tray(ui: &AppWindow) -> Result<(), slint::PlatformError> {
     let tray = AppTray::new()?;
     let weak = ui.as_weak();
@@ -511,14 +600,6 @@ fn run_with_tray(ui: &AppWindow) -> Result<(), slint::PlatformError> {
     });
     tray.on_quit(|| {
         let _ = slint::quit_event_loop();
-    });
-
-    let weak = ui.as_weak();
-    ui.window().on_close_requested(move || {
-        if let Some(ui) = weak.upgrade() {
-            ui.invoke_select_capture_source(-1);
-        }
-        CloseRequestResponse::HideWindow
     });
 
     run_window(ui)

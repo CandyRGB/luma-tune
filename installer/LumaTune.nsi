@@ -7,6 +7,7 @@ SetCompressor /SOLID lzma
 !include "LogicLib.nsh"
 !include "WordFunc.nsh"
 !include "x64.nsh"
+!include "WinMessages.nsh"
 
 !ifndef APP_EXE
     !define APP_EXE "..\target\x86_64-pc-windows-msvc\release\lumatune.exe"
@@ -14,6 +15,7 @@ SetCompressor /SOLID lzma
 !getdllversion "${APP_EXE}" APP_VER_
 !define APP_VERSION "${APP_VER_1}.${APP_VER_2}.${APP_VER_3}.${APP_VER_4}"
 !define UNINSTALL_KEY "Software\Microsoft\Windows\CurrentVersion\Uninstall\LumaTune"
+!define STARTUP_KEY "Software\Microsoft\Windows\CurrentVersion\Run"
 
 !ifndef SETUP_EXE
     !define SETUP_EXE "..\target\LumaTune-${APP_VERSION}-Setup-x64.exe"
@@ -34,7 +36,10 @@ VIAddVersionKey /LANG=2052 "ProductVersion" "${APP_VERSION}"
 !define MUI_ABORTWARNING
 !define MUI_PAGE_CUSTOMFUNCTION_PRE SkipDirectoryForInstalledApp
 !insertmacro MUI_PAGE_DIRECTORY
+Page custom ShowInstallOptions SaveInstallOptions
 !insertmacro MUI_PAGE_INSTFILES
+!define MUI_PAGE_CUSTOMFUNCTION_SHOW AddLaunchButton
+!insertmacro MUI_PAGE_FINISH
 !insertmacro MUI_UNPAGE_CONFIRM
 !insertmacro MUI_UNPAGE_INSTFILES
 !insertmacro MUI_LANGUAGE "SimpChinese"
@@ -42,6 +47,8 @@ VIAddVersionKey /LANG=2052 "ProductVersion" "${APP_VERSION}"
 Var RegisteredDirectory
 Var InstalledVersion
 Var PendingExecutable
+Var DesktopShortcutCheckbox
+Var CreateDesktopShortcut
 
 !macro LockSetup
     ; The process owns this handle until setup exits.
@@ -101,6 +108,47 @@ Function SkipDirectoryForInstalledApp
     ${EndIf}
 FunctionEnd
 
+Function ShowInstallOptions
+    !insertmacro MUI_HEADER_TEXT "安装选项" "选择是否为 LumaTune 创建桌面快捷方式。"
+    nsDialogs::Create 1018
+    Pop $0
+    ${If} $0 == error
+        Abort
+    ${EndIf}
+    ${NSD_CreateCheckbox} 0u 12u 100% 12u "创建桌面快捷方式"
+    Pop $DesktopShortcutCheckbox
+    ${If} $CreateDesktopShortcut == ${BST_CHECKED}
+        ${NSD_Check} $DesktopShortcutCheckbox
+    ${EndIf}
+    nsDialogs::Show
+FunctionEnd
+
+Function SaveInstallOptions
+    ${NSD_GetState} $DesktopShortcutCheckbox $CreateDesktopShortcut
+FunctionEnd
+
+Function AddLaunchButton
+    ${NSD_CreateButton} 120u 110u 96u 16u "运行 LumaTune"
+    Pop $0
+    ; The Modern UI finish label spans this area; clip its painting behind the button.
+    ${NSD_AddStyle} $mui.FinishPage.Text ${WS_CLIPSIBLINGS}
+    System::Call 'user32::SetWindowPos(p r0, p 0, i 0, i 0, i 0, i 0, i 0x13)' ; HWND_TOP, SWP_NOSIZE | SWP_NOMOVE | SWP_NOACTIVATE
+    ${NSD_OnClick} $0 LaunchFromFinish
+FunctionEnd
+
+Function LaunchFromFinish
+    Pop $0
+    ClearErrors
+    ; Hand off to the interactive shell so the installed app runs as the desktop user.
+    Exec '"$WINDIR\explorer.exe" "$INSTDIR\lumatune.exe"'
+    ${If} ${Errors}
+        MessageBox MB_OK|MB_ICONEXCLAMATION "无法启动 LumaTune。请从开始菜单打开应用。"
+        Return
+    ${EndIf}
+    GetDlgItem $0 $HWNDPARENT 1
+    System::Call 'user32::PostMessageW(p r0, i ${BM_CLICK}, p 0, p 0)'
+FunctionEnd
+
 Section "LumaTune"
     SetOutPath "$INSTDIR"
     ClearErrors
@@ -129,6 +177,16 @@ Section "LumaTune"
     WriteRegDWORD HKLM "${UNINSTALL_KEY}" "NoRepair" 1
     CreateShortcut "$SMPROGRAMS\LumaTune.lnk" "$INSTDIR\lumatune.exe"
     IfErrors failed
+    ${If} $CreateDesktopShortcut == ${BST_CHECKED}
+        ClearErrors
+        CreateShortcut "$DESKTOP\LumaTune.lnk" "$INSTDIR\lumatune.exe"
+        ${IfNot} ${Errors}
+            WriteRegDWORD HKLM "${UNINSTALL_KEY}" "DesktopShortcut" 1
+        ${EndIf}
+        ${If} ${Errors}
+            MessageBox MB_OK|MB_ICONEXCLAMATION "无法创建桌面快捷方式。" /SD IDOK
+        ${EndIf}
+    ${EndIf}
     Goto done
 
     failed:
@@ -155,6 +213,14 @@ Section "Uninstall"
     ${EndIf}
 
     Delete "$SMPROGRAMS\LumaTune.lnk"
+    ReadRegDWORD $0 HKLM "${UNINSTALL_KEY}" "DesktopShortcut"
+    ${If} $0 == 1
+        Delete "$DESKTOP\LumaTune.lnk"
+    ${EndIf}
+    ReadRegStr $0 HKCU "${STARTUP_KEY}" "LumaTune"
+    ${If} $0 == '"$INSTDIR\lumatune.exe"'
+        DeleteRegValue HKCU "${STARTUP_KEY}" "LumaTune"
+    ${EndIf}
     DeleteRegKey HKLM "${UNINSTALL_KEY}"
     Delete "$INSTDIR\Uninstall.exe"
     SetOutPath "$TEMP"

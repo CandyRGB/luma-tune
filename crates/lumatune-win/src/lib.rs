@@ -6,6 +6,7 @@ pub mod postprocess;
 pub mod presets;
 pub mod ramp;
 pub mod settings;
+pub mod startup;
 pub mod state;
 
 pub use display::Display;

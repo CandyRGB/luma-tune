@@ -3,8 +3,9 @@ import { CoverChoice } from "../models.slint";
 import { BindingForm } from "binding_form.slint";
 import { CoverForm } from "cover_form.slint";
 import { AppNotice, NoticeData } from "notice.slint";
+import { Body } from "style.slint";
 
-enum EditDialog { binding, cover }
+enum EditDialog { binding, cover, close-choice }
 
 export component EditDialogs inherits Rectangle {
     in property <[ComboBoxItem]> binding-presets;
@@ -17,6 +18,8 @@ export component EditDialogs inherits Rectangle {
     callback save-binding(string, int) -> bool;
     callback browse-cover() -> CoverChoice;
     callback accept-cover(CoverChoice);
+    callback save-close-behavior(int) -> bool;
+    callback close-with-behavior(int);
     callback dismiss-notice();
 
     private property <EditDialog> kind;
@@ -37,15 +40,31 @@ export component EditDialogs inherits Rectangle {
         popup.show();
     }
 
+    public function prompt-close-behavior() {
+        if popup.is-open { return; }
+        root.kind = EditDialog.close-choice;
+        popup.show();
+    }
+
     popup := ContentDialogPopup {
         width: root.width;
         height: root.height;
-        title: root.kind == EditDialog.binding ? "添加绑定" : "更换封面";
-        primary-label: root.kind == EditDialog.binding ? "保存绑定" : "确定";
+        title: root.kind == EditDialog.close-choice ? "关闭 LumaTune"
+            : root.kind == EditDialog.binding ? "添加绑定" : "更换封面";
+        primary-label: root.kind == EditDialog.close-choice ? "最小化到托盘"
+            : root.kind == EditDialog.binding ? "保存绑定" : "确定";
+        secondary-label: root.kind == EditDialog.close-choice ? "退出应用" : "";
         close-label: "取消";
-        default-button: ContentDialogButton.primary;
-        primary-enabled: root.kind == EditDialog.cover || (root.executable != "" && root.preset-index >= 0);
+        default-button: root.kind == EditDialog.close-choice ? ContentDialogButton.close : ContentDialogButton.primary;
+        primary-enabled: root.kind != EditDialog.binding || (root.executable != "" && root.preset-index >= 0);
         button-requested(button) => {
+            if (root.kind == EditDialog.close-choice && button != ContentDialogButton.close) {
+                let index = button == ContentDialogButton.primary ? 0 : 1;
+                if (!root.save-close-behavior(index)) { return; }
+                self.close();
+                root.close-with-behavior(index);
+                return;
+            }
             if (button == ContentDialogButton.primary) {
                 if (root.kind == EditDialog.binding) {
                     if (!root.save-binding(root.executable, root.preset-index)) { return; }
@@ -67,6 +86,12 @@ export component EditDialogs inherits Rectangle {
         if root.kind == EditDialog.cover: CoverForm {
             pending-cover <=> root.cover;
             browse-cover => { return root.browse-cover(); }
+        }
+
+        if root.kind == EditDialog.close-choice: Body {
+            preferred-width: 356px;
+            wrap: word-wrap;
+            text: "关闭窗口时，要让 LumaTune 在托盘继续运行，还是退出应用？之后可在设置中更改。";
         }
 
         foreground << AppNotice {

@@ -64,6 +64,8 @@ export component AppWindow inherits Window {
     in property <float> preview-aspect <=> editor.preview-aspect;
     in property <string> preview-status <=> editor.preview-status;
     in-out property <int> theme-mode;
+    in-out property <bool> startup-enabled;
+    in-out property <int> close-mode: -1;
     in property <bool> built-in-draft;
     in property <bool> existing-draft;
     in-out property <string> preset-name <=> editor.preset-name;
@@ -105,6 +107,9 @@ export component AppWindow inherits Window {
     callback remove-binding(string, int);
     callback rebind-application(string, int);
     callback pick-theme(int);
+    callback pick-startup(bool);
+    callback save-close-behavior(int) -> bool;
+    callback close-with-behavior(int);
     pure callback filter-presets([PresetCardData], string, bool) -> [PresetCardData];
 
     private property <string> query;
@@ -147,6 +152,10 @@ export component AppWindow inherits Window {
         if (!dialogs.open && !root.notice-open) {
             root.notify(InfoSeverity.informational, title, message);
         }
+    }
+
+    public function prompt-close-behavior() {
+        dialogs.prompt-close-behavior();
     }
 
     function dismiss-notice() {
@@ -326,7 +335,11 @@ export component AppWindow inherits Window {
                         app-icon: root.icon;
                         app-version: root.app-version;
                         theme-mode <=> root.theme-mode;
+                        startup-enabled <=> root.startup-enabled;
+                        close-mode <=> root.close-mode;
                         pick-theme(index) => { root.pick-theme(index); }
+                        pick-startup(enabled) => { root.pick-startup(enabled); }
+                        save-close-behavior(index) => { root.save-close-behavior(index); }
                     }
                 }
             }
@@ -390,6 +403,8 @@ export component AppWindow inherits Window {
         save-binding(executable, index) => { return root.save-binding(executable, index); }
         browse-cover => { return root.browse-cover(); }
         accept-cover(cover) => { root.edit-cover = cover; }
+        save-close-behavior(index) => { return root.save-close-behavior(index); }
+        close-with-behavior(index) => { root.close-with-behavior(index); }
         dismiss-notice => { root.dismiss-notice(); }
     }
 }

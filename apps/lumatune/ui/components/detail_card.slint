@@ -3,6 +3,7 @@ import { Body, Caption, Design, Surface } from "style.slint";
 export component DetailCard inherits Surface {
     in property <image> glyph;
     in property <string> symbol;
+    in property <length> symbol-size: 20px;
     in property <string> label;
     in property <[string]> details;
     min-height: 68px;
@@ -26,7 +27,7 @@ export component DetailCard inherits Surface {
                 width: 20px;
                 height: 20px;
                 font-family: "Segoe MDL2 Assets";
-                font-size: 20px;
+                font-size: root.symbol-size;
                 color: Design.text;
                 text: root.symbol;
                 horizontal-alignment: center;

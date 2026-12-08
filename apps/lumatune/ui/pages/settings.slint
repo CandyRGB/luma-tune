@@ -1,16 +1,13 @@
-import { RadioButton, RadioButtonsBehavior, RadioButtonsItem } from "@winui";
+import { RadioButton, RadioButtonsBehavior, RadioButtonsItem, ToggleSwitch } from "@winui";
 import { DetailCard } from "../components/detail_card.slint";
 import { Caption, Heading } from "../components/style.slint";
 
-component ThemeChoices inherits Rectangle {
+component SettingsChoices inherits Rectangle {
+    in property <string> label;
+    in property <[RadioButtonsItem]> options;
     in-out property <int> selected-index;
     callback picked(int);
 
-    private property <[RadioButtonsItem]> options: [
-        { id: "system", text: "跟随系统" },
-        { id: "light", text: "浅色" },
-        { id: "dark", text: "深色" },
-    ];
     private property <int> focused-index: -1;
     private property <int> focus-target: -1;
     private property <int> focus-request;
@@ -20,7 +17,7 @@ component ThemeChoices inherits Rectangle {
     height: 32px;
     horizontal-stretch: 0;
     accessible-role: radio-group;
-    accessible-label: "应用主题";
+    accessible-label: root.label;
 
     function select(index: int) {
         if root.selected-index != index {
@@ -48,7 +45,7 @@ component ThemeChoices inherits Rectangle {
                 checked: index == root.selected-index;
                 index-in-set: index;
                 size-of-set: root.options.length;
-                tab-stop: index == (root.focused-index >= 0 ? root.focused-index : root.selected-index);
+                tab-stop: index == (root.focused-index >= 0 ? root.focused-index : max(0, root.selected-index));
                 selection-requested => { root.select(index); }
                 changed focus-ticket => { if self.focus-ticket > 0 { self.focus(); } }
                 changed has-focus => {
@@ -76,9 +73,45 @@ export component SettingsPage inherits VerticalLayout {
     in property <image> app-icon;
     in property <string> app-version;
     in-out property <int> theme-mode;
+    in-out property <bool> startup-enabled;
+    in-out property <int> close-mode;
     callback pick-theme(int);
+    callback pick-startup(bool);
+    callback save-close-behavior(int);
 
     spacing: 24px;
+    VerticalLayout {
+        spacing: 8px;
+        Heading { text: "常规"; height: 24px; }
+        DetailCard {
+            symbol: "\u{E7E8}"; // PowerButton
+            label: "开机自启动";
+            details: ["登录 Windows 时自动启动 LumaTune"];
+            ToggleSwitch {
+                width: 40px;
+                accessible-name: "开机自启动";
+                on-content: "";
+                off-content: "";
+                is-on <=> root.startup-enabled;
+                toggled(enabled) => { root.pick-startup(enabled); }
+            }
+        }
+        DetailCard {
+            symbol: "\u{E8BB}"; // ChromeClose
+            symbol-size: 16px;
+            label: "关闭按钮行为";
+            details: [root.close-mode < 0 ? "首次关闭时询问" : "点击窗口右上角关闭按钮时执行"];
+            SettingsChoices {
+                label: "关闭按钮行为";
+                options: [
+                    { id: "tray", text: "最小化到托盘" },
+                    { id: "exit", text: "退出应用" },
+                ];
+                selected-index <=> root.close-mode;
+                picked(index) => { root.save-close-behavior(index); }
+            }
+        }
+    }
     VerticalLayout {
         spacing: 8px;
         Heading { text: "外观"; height: 24px; }
@@ -86,7 +119,13 @@ export component SettingsPage inherits VerticalLayout {
             symbol: "\u{E790}"; // Color
             label: "应用主题";
             details: ["选择界面配色"];
-            ThemeChoices {
+            SettingsChoices {
+                label: "应用主题";
+                options: [
+                    { id: "system", text: "跟随系统" },
+                    { id: "light", text: "浅色" },
+                    { id: "dark", text: "深色" },
+                ];
                 selected-index <=> root.theme-mode;
                 picked(index) => { root.pick-theme(index); }
             }
@@ -98,7 +137,7 @@ export component SettingsPage inherits VerticalLayout {
         DetailCard {
             glyph: root.app-icon;
             label: "LumaTune";
-            details: ["作者 · CandyRGB", "更新日期 · 2026-12-05"];
+            details: ["作者 · CandyRGB", "更新日期 · 2026-12-07"];
             Caption { text: "版本 " + root.app-version; horizontal-alignment: right; }
         }
     }

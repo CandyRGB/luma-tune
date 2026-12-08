@@ -35,10 +35,36 @@ impl ThemeMode {
     }
 }
 
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum CloseBehavior {
+    Tray,
+    Exit,
+}
+
+impl CloseBehavior {
+    pub fn index(self) -> i32 {
+        match self {
+            Self::Tray => 0,
+            Self::Exit => 1,
+        }
+    }
+
+    pub fn from_index(index: i32) -> Option<Self> {
+        match index {
+            0 => Some(Self::Tray),
+            1 => Some(Self::Exit),
+            _ => None,
+        }
+    }
+}
+
 #[derive(Clone, Debug, Default, Serialize, Deserialize)]
 pub struct Settings {
     #[serde(default)]
     pub theme: ThemeMode,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub close_behavior: Option<CloseBehavior>,
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
     pub desktop: BTreeMap<String, DesktopPreset>,
 }
@@ -109,10 +135,11 @@ mod tests {
     }
 
     #[test]
-    fn roundtrip_preserves_theme() {
+    fn roundtrip_preserves_preferences() {
         let root = temp_root("roundtrip");
         let settings = Settings {
             theme: ThemeMode::Dark,
+            close_behavior: Some(CloseBehavior::Tray),
             desktop: BTreeMap::from([
                 (
                     "monitor-a".into(),
@@ -139,8 +166,20 @@ mod tests {
         save_in(&root, &settings).unwrap();
         let loaded = load_in(&root);
         assert_eq!(loaded.theme, ThemeMode::Dark);
+        assert_eq!(loaded.close_behavior, Some(CloseBehavior::Tray));
         assert_eq!(loaded.desktop, settings.desktop);
         let _ = fs::remove_dir_all(&root);
+    }
+
+    #[test]
+    fn existing_settings_without_close_behavior_prompt_on_first_close() {
+        let old: Settings = serde_json::from_str(r#"{"theme":"dark"}"#).unwrap();
+        assert_eq!(old.theme, ThemeMode::Dark);
+        assert_eq!(old.close_behavior, None);
+        assert_eq!(CloseBehavior::from_index(-1), None);
+        for behavior in [CloseBehavior::Tray, CloseBehavior::Exit] {
+            assert_eq!(CloseBehavior::from_index(behavior.index()), Some(behavior));
+        }
     }
 
     #[test]
