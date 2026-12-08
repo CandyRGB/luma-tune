@@ -4,3 +4,18 @@
 .refs/
 .workbuddy/
 *.png
+
+# AOCI agent host integration (machine-bound; do not commit)
+.codex/config.toml
+.codex/config.toml.backup.*
+
+# Local WinUI reference and debugging artifacts.
+/_h.py
+/_inj.py
+/_w.py
+/_panel.cpp
+/_iby.raw
+/_shot.raw
+/_shot2.raw
+/appdata_InfoBar.xaml
+/appdata_InfoBar_themeresources.xaml

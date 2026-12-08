@@ -1,0 +1,96 @@
+#AOCI-CODE-VOLUME: 1
+
+===/<repository>/===
+.gitattributes[FV3T]: F:统一 Git 文本换行格式 | R:- | A:文本检出采用 LF | S:-
+.gitignore[FV3T]: F:排除构建、渲染和本机工具产物 | R:- | A:忽略本机 Codex MCP 配置、备份及早期 WinUI 调试与对照材料 | S:-
+AGENTS.md[SC6S]: F:规定跨环境开发、仓库认知读取和索引维护流程 | R:- | A:约定有无 AOCI MCP 时如何使用共享索引，规定完整交付、证明和维护流程 | S:普通代码改动前不调用 AOCI 检索。上下文压缩本身不触发刷新。MCP 不可用时以实际源码、测试和配置验证索引提示。
+Cargo.toml[FV6T]: F:组织桌面程序、调校核心、Windows 适配和诊断工具的 Cargo 工作区 | R:code:apps/lumatune/Cargo.toml,code:apps/lumatune/build.rs,code:installer/LumaTune.nsi | A:共享 Rust 2024、包版本和发布优化级别 | S:Windows 文件版本由桌面程序的 Cargo 包版本生成；NSIS 从负载可执行文件读取该版本。
+GLOSSARY.md[SB6T]: F:定义显示层调校、Gamma Ramp、桌面预设、显示器标识和应用触发等领域概念 | R:code:docs/design.md | A:统一桌面预设与前台应用覆盖的术语 | S:桌面预设指某屏最后一次手动应用时的参数，显示器标识区别于系统序号。
+README.md[SG5S]: F:以英文介绍 Windows 显示调校及桌面应用的使用、构建和安装 | R:code:README.zh.md,code:Cargo.toml,code:apps/lumatune/src/desktop.rs,code:crates/lumatune-win/src/state.rs,code:installer/LumaTune.nsi | A:页首复用应用图标，展示平台和构建徽章并切换语言。正文说明逐屏调校、恢复、画面对比、托盘操作及 NSIS 打包。 | S:-
+README.zh.md[SG5S]: F:以中文介绍显示调校、预设与桌面程序的使用、构建和安装 | R:code:README.md,code:Cargo.toml,code:apps/lumatune/src/desktop.rs,code:crates/lumatune-win/src/state.rs,code:installer/LumaTune.nsi | A:页首复用应用图标，展示平台和构建徽章并切换语言。正文介绍逐屏应用、实时对比、异常恢复、托盘操作和 NSIS 更新。 | S:-
+
+===/<repository>/apps/lumatune/===
+Cargo.toml[FV6T]: F:声明桌面程序、Slint 组件编译和 Windows 资源嵌入所需依赖 | R:code:Cargo.toml,code:apps/lumatune/build.rs,code:crates/lumatune-core/Cargo.toml,code:crates/lumatune-win/Cargo.toml,code:apps/lumatune/ui/components/app_tray.slint | A:固定 slint-winui 0.2.0，启用 Slint 原生句柄、Winit 访问及系统托盘 | S:构建依赖禁用 slint-winui 默认特性，运行时启用 Windows 原生标题栏所需的平台适配。
+build.rs[XV5T]: F:编译 Slint 窗口和托盘组件，生成 WinUI 行为及 Windows 可执行资源 | R:code:apps/lumatune/Cargo.toml,code:apps/lumatune/lumatune.rc,code:apps/lumatune/ui/app.slint,code:apps/lumatune/src/main.rs | A:注册组件库和图标库别名，嵌入界面资源，生成六个 Rust 行为模块和 Cargo 同源的 Windows 版本宏 | S:编译 Slint 前启用命名插槽实验语法。界面图片嵌入 EXE，以便安装后脱离源码运行。
+lumatune.rc[FV5T]: F:声明 LumaTune 的应用图标和 Windows 可执行文件版本资源 | R:code:apps/lumatune/build.rs,code:installer/LumaTune.nsi | A:复用多分辨率图标，记录 Cargo 生成的数字文件版本和产品版本 | S:NSIS 读取四段式文件版本比较升级条件，资源值由构建脚本传入。
+
+===/<repository>/apps/lumatune/src/===
+contrast_theme.rs[IU5T]: F:轮询系统高对比度色板并同步到主窗口的 Slint 全局对象 | R:code:apps/lumatune/src/main.rs,code:apps/lumatune/ui/app.slint,code:apps/lumatune/Cargo.toml | A:watch 返回由主程序持有的 500 毫秒计时器 | S:系统读取由 slint-winui 提供，轮询失败时保留上次色板，系统退出高对比度时清除色板覆盖。
+main.rs[AU9L]: F:装配应用窗口与托盘，协调预设编辑、画面对比、应用绑定和逐屏调校 | R:code:apps/lumatune/ui/app.slint,code:apps/lumatune/ui/components/app_tray.slint,code:apps/lumatune/src/desktop.rs,code:crates/lumatune-win/src/settings.rs,code:crates/lumatune-win/src/startup.rs,code:crates/lumatune-win/src/presets.rs,code:crates/lumatune-win/src/state.rs,code:crates/lumatune-win/src/postprocess.rs | A:附加原生标题栏和托盘，接线 UI 回调、开机自启动、关闭策略和捕获预览，为绑定生成应用图标或文件名首字 | S:配置目录锁保护有效实例。首次关闭先持久化选择才执行。隐藏停止编辑捕获，自动调校继续；退出先停捕获和定时器，再释放各屏查表。草稿曲线仅影响预览，改绑失败重载已保存值。
+desktop.rs[AH8S]: F:为每个显示输出协调桌面快照、前台覆盖与硬件调校会话 | R:code:apps/lumatune/src/main.rs,code:crates/lumatune-win/src/display.rs,code:crates/lumatune-win/src/ramp.rs,code:crates/lumatune-win/src/state.rs,code:crates/lumatune-win/src/settings.rs | A:Screen 检查可用性、选择目标曲线、验证写入并记忆成功结果；reconcile 处理拓扑变化 | S:覆盖按前台窗口所在监视器生效，草稿不进入硬件曲线选择。HDR 或无身份时不打开会话。GDI 来源变更时弃用旧句柄，按确定的标识恢复后再打开。失败不进成功缓存并由计时器重试。拓扑变化后重提交保留屏的曲线。
+
+===/<repository>/apps/lumatune/ui/===
+app.slint[EU8L]: F:组合主窗、页面导航、编辑会话和浮动通知，并导出桌面应用与托盘接口 | R:code:apps/lumatune/src/main.rs,code:apps/lumatune/ui/models.slint,code:apps/lumatune/ui/pages/preset_editor.slint,code:apps/lumatune/ui/pages/preset_library.slint,code:apps/lumatune/ui/pages/settings.slint,code:apps/lumatune/ui/components/edit_dialogs.slint,code:apps/lumatune/ui/components/notice.slint | A:连接设置和首次关闭弹窗的宿主回调，将筛选结果交给预设库与收藏页 | S:搜索仅在预设库且编辑器关闭时显示。编辑属性双向绑定到常驻编辑器。原生标题区透明并补偿最大化边框。主窗与模态前景共享通知数据和超时。
+models.slint[CU6T]: F:定义 Slint 窗口与 Rust 共享的预设摘要、应用绑定、显示器卡片和封面类型 | R:code:apps/lumatune/ui/app.slint,code:apps/lumatune/src/main.rs,code:apps/lumatune/ui/pages/bindings.slint | A:导出 PresetCardData、BindingDisplay、DisplayCard 和 CoverChoice，绑定项同时传递应用图标和备用首字 | S:CoverChoice.changed 区分有效封面选择与取消，空图片可表示默认封面。
+
+===/<repository>/crates/gamma-probe/===
+Cargo.toml[FV4T]: F:声明显示探针及其 Windows 接口依赖 | R:code:Cargo.toml,code:crates/gamma-probe/src/main.rs | A:gamma-probe 工作区包 | S:-
+
+===/<repository>/crates/gamma-probe/src/===
+display.rs[IH5S]: F:枚举显示器并关联适配器、颜色空间及位深 | R:code:crates/gamma-probe/src/main.rs,code:crates/gamma-probe/src/ramp.rs | A:Display、enumerate 与 dc_for | S:用显示器句柄合并 DXGI 与 GDI 的结果，缺失 DXGI 结果时保留 GDI 显示器。
+foreground.rs[IH5S]: F:抓取前台窗口快照并判断显示形态 | R:code:crates/gamma-probe/src/main.rs | A:Snapshot、capture、state_label 与 verdict | S:独占全屏以系统报告为先，窗口铺满屏幕本身不足以判定全屏。
+main.rs[XH6L]: F:提供 Windows 显示伽马写入、精度、延迟及全屏检测工具 | R:code:crates/gamma-probe/src/display.rs,code:crates/gamma-probe/src/foreground.rs,code:crates/gamma-probe/src/ramp.rs | A:report、visual、watch、focus、restore 命令 | S:手动还原优先读取按设备保存的原始表；缺少有效备份时改写恒等表。
+ramp.rs[IH5S]: F:读写探针伽马表并提供样式、精度判断和设备备份 | R:code:crates/gamma-probe/src/main.rs | A:Ramp、read、write、save_backup、load_backup | S:备份存于 LumaTune/probe，原始二进制固定为 1536 字节小端序，区别于主应用恢复记录。
+
+===/<repository>/crates/lumatune-core/===
+Cargo.toml[FV5T]: F:声明跨平台调校核心包及序列化依赖 | R:code:Cargo.toml,code:crates/lumatune-core/src/lib.rs | A:lumatune-core 工作区库 | S:-
+
+===/<repository>/crates/lumatune-core/src/===
+curve.rs[KB6T]: F:在归一化控制点间采样保形曲线 | R:code:crates/lumatune-core/src/params.rs | A:sample 对单个输入给出曲线值 | S:空曲线直接传递输入，有控制点时范围外取端点，近乎重合的横坐标只保留第一点。
+lib.rs[LB6T]: F:公开调校核心的数据类型和色彩计算模块 | R:code:crates/lumatune-core/src/params.rs,code:crates/lumatune-core/src/preset.rs | A:重导出 FilterParams、Levels、Ramp、Preset 和 PostProcessParams | S:-
+ops.rs[KB6T]: F:实现色阶、亮度、对比度、阴影、高光和伽马纯运算 | R:code:crates/lumatune-core/src/params.rs | A:输入归一化、单通道调校和输出色阶函数 | S:亮度与对比度保留超界中间值供后续算子处理，色阶和最终输出才收窄至有效区间。
+params.rs[KB8M]: F:定义滤镜参数并把色彩处理结果采样为硬件伽马表 | R:code:crates/lumatune-core/src/ops.rs,code:crates/lumatune-core/src/curve.rs,code:crates/lumatune-core/src/white.rs | A:FilterParams、Levels、evaluate、to_ramp | S:伽马表采用按通道连续的 256 点而非 RGB 交错；自定义曲线在白平衡增益之后、输出色阶之前执行。
+preset.rs[DB7M]: F:定义预设 JSON、封面与收藏、应用匹配和后处理参数 | R:code:crates/lumatune-core/src/params.rs,code:crates/lumatune-win/src/presets.rs,code:crates/lumatune-win/src/postprocess.rs | A:构造及校验 Preset、管理绑定、归一五项后处理效果及兼容旧开关字段 | S:缺失后处理或旧块显式关闭时读为零值，缺失开关时依据效果数值；全零块省略。非零块写入启用标记供旧版本读取。显示查表用独立的 operators，应用匹配及去重忽略 ASCII 大小写。
+white.rs[KB6T]: F:将色温换成相对中性白点的通道增益 | R:code:crates/lumatune-core/src/params.rs | A:gains 返回 RGB 三通道比例 | S:以 6500K 近似白点归一化后再按最高通道缩放，最高增益不会超过一。
+
+===/<repository>/crates/lumatune-win/===
+Cargo.toml[FV5T]: F:声明 Windows 显示调校、后处理、图标、系统启动项和持久化依赖 | R:code:crates/lumatune-core/Cargo.toml,code:crates/lumatune-win/src/startup.rs,code:crates/lumatune-win/build.rs | A:打开 Windows 显示、DXGI、Shell、WIC 和注册表功能，并限定 MSVC 目标的 C++ 构建依赖 | S:-
+build.rs[FV6T]: F:把原生窗口捕获与着色器渲染实现编译并链接进 Windows 适配库 | R:code:crates/lumatune-win/Cargo.toml,code:crates/lumatune-win/src/postprocess.cpp,code:crates/lumatune-win/src/postprocess.rs | A:配置 MSVC C++20 与异常支持、连接 D3D11、DXGI、DWM 和 WinRT 系统库 | S:静态库与 Rust 端同步 C ABI 配套；Windows SDK 必须提供 C++/WinRT 头文件。
+
+===/<repository>/crates/lumatune-win/src/===
+display.rs[IH7M]: F:枚举 Windows 显示源，解析显示器身份、名称、连接句柄和输出状态 | R:code:crates/lumatune-win/src/ramp.rs,code:apps/lumatune/src/desktop.rs | A:enumerate、Display、primary、set_dpi_awareness 和 GDI DC 构造 | S:当前 GDI 名称连接 Windows 显示配置查询结果，持久键来自排序后的目标设备路径。多个镜像目标共享来源，缺失设备路径时只提供界面键。HDR 取 DXGI 颜色空间。
+foreground.rs[IB5S]: F:读取前台窗口与进程身份，并枚举可选的捕获窗口 | R:code:apps/lumatune/src/main.rs,code:crates/lumatune-win/src/postprocess.rs | A:current 返回路径、名称、标题、监视器及 Window；capture_windows 返回窗口标题和全屏标记 | S:前台路径查询失败不产出快照。列表排除本进程、最小化及不可见无标题窗口；全屏标记来自屏幕和窗口矩形，不判定独占。捕获另校验 HWND 与 PID。
+lib.rs[IH6T]: F:公开 Windows 显示调校、前台检测、后处理、图标提取、自启动与本地存储模块 | R:code:crates/lumatune-win/src/display.rs,code:crates/lumatune-win/src/ramp.rs,code:crates/lumatune-win/src/postprocess.rs,code:crates/lumatune-win/src/startup.rs | A:导出应用使用的系统适配模块，重导出 Display 和 Session | S:显示查表的 Session 和窗口捕获的 Processor 独立管理生命周期。
+presets.rs[PD8L]: F:管理预设文件、内置覆盖、应用绑定迁移和主图副本 | R:code:crates/lumatune-core/src/preset.rs,code:apps/lumatune/src/main.rs,code:crates/lumatune-win/src/settings.rs | A:StoredPreset 的稳定身份、列出保存删除、换绑与恢复、导入和解析主图 | S:改名保持原路径，身份来自含内置前缀的文件名；单文件写入原子替换。跨文件换绑先写日志和目标，移除源绑定是提交点。发现源仍绑定则恢复时撤销目标。内置默认独立且不可删除，主图只接受应用管理的单段文件名。
+ramp.rs[IH8S]: F:拥有指定显示器的 GDI 调校会话，写入并恢复 Gamma Ramp | R:code:crates/lumatune-win/src/state.rs,code:crates/lumatune-win/src/display.rs,code:apps/lumatune/src/desktop.rs | A:Session 打开、应用、恢复、断开和释放，提供曲线读写 | S:无稳定标识或待恢复记录时拒绝打开。首写前持久记录原曲线；写入后读回验证并允许量化误差。还原成功才清除该屏记录。断开时释放 DC 并保留日志，避免在连接重排后写旧 GDI 输出。
+settings.rs[PC6M]: F:读写主题、窗口关闭行为和每块显示器最后一次手动应用的参数快照 | R:code:apps/lumatune/src/main.rs,code:crates/lumatune-win/src/presets.rs | A:Settings、DesktopPreset、ThemeMode、CloseBehavior、加载与原子保存 | S:旧配置缺少关闭行为时保留未选择状态，触发首次关闭询问。每屏保存预设文件身份及当时的查表参数。
+state.rs[IR8S]: F:保护每屏原始 Gamma Ramp 的恢复日志并对异常终止执行恢复 | R:code:crates/lumatune-win/src/ramp.rs,code:crates/lumatune-win/src/display.rs,code:apps/lumatune/src/desktop.rs | A:配置目录排他会话锁、原始表日志和指定显示器恢复入口 | S:日志只依据稳定目标标识恢复，读取或写入失败时避免覆盖已有恢复记录。还原验证成功才清除该屏，断开的记录可保留到重连。历史 active.flag 只尝试其所记录的 GDI 设备。
+file_picker.rs[IU5T]: F:在界面线程打开 Windows 原生图片或应用程序选择对话框 | R:code:crates/lumatune-win/Cargo.toml,code:apps/lumatune/src/main.rs | A:cover 和 executable 返回选中文件、用户取消或系统错误 | S:用户取消没有错误码，和原生对话框失败分开处理。
+app_icons.rs[IU6S]: F:提取可执行文件内嵌图标，转换为 RGBA 并缓存为 PNG | R:code:crates/lumatune-win/src/settings.rs,code:apps/lumatune/src/main.rs | A:计算应用私有缓存路径并返回图标像素 | S:用大小写无关的合法 EXE 基名寻址，PNG 以临时文件原子写入。释放图标句柄，按当前线程已有 COM 模型工作。磁盘缓存写入失败仍可返回当前像素。
+postprocess.cpp[IH8L]: F:通过 WGC 和 D3D11 处理前台无边框覆盖层，并渲染编辑器的实时前后图像 | R:code:crates/lumatune-win/src/postprocess.rs,code:crates/lumatune-win/build.rs | A:导出两个同步捕获入口，共用五项后处理着色器；预览支持显示器或窗口和尺寸变化 | S:覆盖层校验前台、PID、SDR 与无边框，首帧成功才显示，失焦先隐藏。显示器预览临时排除编辑器，退出恢复捕获属性；窗口预览校验 PID，无需前台。预览输出至多 800×480，从同一输入生成前后帧。清晰度、色调及散光共用四分之一尺寸模糊，仅调饱和度时跳过。普通饱和度最后求值。
+postprocess.rs[IH7M]: F:管理窗口后处理覆盖与编辑预览的独立捕获线程 | R:code:crates/lumatune-core/src/preset.rs,code:crates/lumatune-win/src/foreground.rs,code:crates/lumatune-win/src/postprocess.cpp,code:apps/lumatune/src/main.rs | A:Target 按归一后的非零效果确定覆盖任务；Preview 接收来源与参数，发布 RGBA 前后帧 | S:效果全零或目标为本进程时绕过覆盖，失败目标变更前不重启。预览仅留最新帧，拒绝旧参数版本；着色器之后仅给处理侧应用查表。析构停止并回收线程，同步原生回调借用线程上下文。
+startup.rs[IC6T]: F:读取和更改当前 Windows 用户的 LumaTune 登录启动项 | R:code:apps/lumatune/src/main.rs,code:installer/LumaTune.nsi | A:在 HKCU 的 Run 键查询、写入和删除 LumaTune 字符串值 | S:命令包含带引号的当前可执行文件绝对路径，受 Windows Run 命令长度限制。启动项不存入应用的设置文件。
+
+===/<repository>/docs/adr/===
+0001-display-path-as-sole-output.md[SH6T]: F:记录以 GDI Gamma Ramp 作为显示路径输出的架构取舍 | R:code:crates/lumatune-win/src/ramp.rs | A:显示级调色约束 | S:-
+0002-encoded-space-grading.md[SB6T]: F:定义在归一化编码空间内计算调色算子 | R:code:docs/adr/0001-display-path-as-sole-output.md | A:算子输入与输出的数值空间 | S:Gamma Ramp 直接处理编码值，不引入 EOTF 线性化
+0003-operator-chain-as-source-of-truth.md[SB7T]: F:规定预设以算子参数为真源，并明确统一求值顺序 | R:code:docs/adr/0002-encoded-space-grading.md | A:预设与 LUT 求值契约 | S:通道增益之后执行曲线，最后应用输出色阶，LUT 是可重新生成的结果
+0004-no-vendor-color-api.md[SH5T]: F:记录显卡色彩接口选型及饱和度通过窗口后处理实现的决策 | R:code:docs/adr/0001-display-path-as-sole-output.md,code:crates/lumatune-win/src/postprocess.cpp | A:解释显示查表和跨通道窗口着色器的适用范围 | S:一维 Gamma Ramp 按通道独立求值，饱和度由绑定应用的 SDR 无边框捕获结果计算。
+0005-stacked-restore-on-app-trigger.md[SW4T]: F:保存按应用进程生命周期堆叠调色覆盖的历史提案 | R:code:docs/adr/0006-foreground-triggering.md | A:旧方案的恢复语义 | S:已由前台应用触发决策取代
+0006-foreground-triggering.md[SW7T]: F:规定绑定应用所在屏幕的临时覆盖与每屏桌面配置的回退 | R:code:docs/adr/0005-stacked-restore-on-app-trigger.md,code:apps/lumatune/src/desktop.rs,code:apps/lumatune/src/main.rs | A:应用切出、窗口跨屏、编辑器预览、退出与启动的显示行为 | S:绑定只覆盖前台窗口所在屏，编辑草稿只作用于捕获帧。手动应用保存参数快照，退出恢复原始曲线，启动按屏恢复快照。
+
+===/<repository>/docs/===
+design.md[SG7S]: F:说明显示调校、窗口后处理、主页多屏配置和预设界面契约 | R:code:docs/adr/0006-foreground-triggering.md,code:apps/lumatune/ui/app.slint,code:apps/lumatune/src/desktop.rs,code:crates/lumatune-win/src/display.rs,code:crates/lumatune-win/src/postprocess.cpp | A:记录预览两栏、后处理自动生效与合成顺序、主页应用、换绑和数值输入 | S:改绑和主题点选即保存。桌面快照按目标路径记忆，预览两侧来自同一帧，离开后关闭捕获。前台失焦或移屏恢复原屏。后处理全零时跳过，旧预设明确关闭按零读取。清晰度共享模糊图，普通饱和度最后求值。
+references.md[SU4T]: F:说明如何在本地保存 WinUIonWeb 主题与控件参考并读取常用度量 | R:code:apps/lumatune/ui/app.slint | A:参考检出路径和度量记录 | S:.refs 仅供对照，不进入构建或提交
+
+===/<repository>/apps/lumatune/ui/components/===
+actions.slint[CU5S]: F:提供应用共用的图标按钮、主要操作和带可选操作的空状态 | R:code:apps/lumatune/ui/components/style.slint,code:apps/lumatune/ui/app.slint | A:IconAction 接收图标和无障碍名称，PrimaryAction 使用强调色，EmptyState 显示说明及可选跳转按钮 | S:-
+detail_card.slint[CU5T]: F:呈现含图标、说明和右对齐控件的通用详情卡片 | R:code:apps/lumatune/ui/components/style.slint,code:apps/lumatune/ui/pages/home.slint,code:apps/lumatune/ui/pages/settings.slint | A:接受位图或系统字形，允许调节字形大小，右侧承载调用者内容 | S:调节字形字号时保持图标栏尺寸与文本对齐。
+preset_gallery.slint[EU7S]: F:展示预设卡片网格及其封面、编辑和收藏操作 | R:code:apps/lumatune/ui/models.slint,code:apps/lumatune/ui/components/actions.slint,code:apps/lumatune/ui/components/style.slint,code:apps/lumatune/ui/pages/preset_library.slint,code:apps/lumatune/ui/pages/preset_editor.slint | A:CoverArtwork 优先显示自定义图片，空封面使用内置山湖 JPEG，PresetGallery 响应宽度变化计算分栏 | S:收藏页和预设库共用网格，卡片与编辑页封面保持 16:9。
+style.slint[CU6T]: F:统一应用内的文字、表面、分隔线及封面比例 | R:code:apps/lumatune/ui/app.slint,code:apps/lumatune/src/contrast_theme.rs | A:根据系统色板计算颜色，提供正文、标题、说明、卡片和细分隔线 | S:通用卡片的底色、边框和圆角对应 WinUI Expander 标题，封面比例在各视图共享。
+binding_form.slint[EU5T]: F:编辑应用绑定的可执行文件和预设选择 | R:code:apps/lumatune/ui/components/edit_dialogs.slint | A:提供程序路径输入、文件选择回调和预设下拉框，通过双向属性交给宿主保存 | S:文件选择返回空路径时保留输入。预设下拉的视口约束由宿主窗口提供。
+cover_form.slint[EU5T]: F:预览并编辑预设草稿的封面选择 | R:code:apps/lumatune/ui/components/edit_dialogs.slint,code:apps/lumatune/ui/components/preset_gallery.slint,code:apps/lumatune/ui/components/style.slint,code:apps/lumatune/ui/models.slint | A:按封面比例显示图片，接收文件选择并允许恢复默认封面 | S:选图只有返回改变标记才更新草稿。默认封面用无来源的改变项表示，由对话框确认后交回编辑器。
+edit_dialogs.slint[AU7S]: F:管理应用绑定、封面选择和首次关闭行为的共用模态弹窗 | R:code:apps/lumatune/ui/app.slint,code:apps/lumatune/ui/components/binding_form.slint,code:apps/lumatune/ui/components/cover_form.slint,code:apps/lumatune/ui/components/notice.slint | A:按场景装配内容和按钮，在弹窗前景显示浮动通知 | S:绑定与关闭行为保存失败均保留弹窗。首次关闭选择保存成功后先收起弹窗，再由宿主执行；取消不写入选择。
+notice.slint[EU6T]: F:供主窗和弹窗前景复用的顶部居中 InfoBar | R:code:apps/lumatune/ui/app.slint,code:apps/lumatune/ui/components/edit_dialogs.slint | A:根据宿主视口居中，接收通知内容和显示状态，转发关闭按钮动作 | S:层切换引起的程序关闭不清除共享通知，仅用户关闭按钮向宿主请求清除。
+app_tray.slint[EU6T]: F:提供原生系统托盘图标及退出菜单 | R:code:apps/lumatune/ui/app.slint,code:apps/lumatune/src/main.rs | A:系统图标左击发出打开请求，菜单触发宿主退出 | S:Rust 持有托盘组件贯穿事件循环，窗口关闭隐藏后仍可通过图标恢复。
+
+===/<repository>/apps/lumatune/ui/pages/===
+bindings.slint[EU6S]: F:显示应用绑定列表并提供逐行切换预设和解除绑定 | R:code:apps/lumatune/ui/models.slint,code:apps/lumatune/ui/components/style.slint,code:apps/lumatune/ui/components/actions.slint,code:apps/lumatune/ui/app.slint | A:呈现应用图标和可执行文件名，缺图标时使用等尺寸的首字占位块，分发换绑与解除回调 | S:下拉框仅在选择另一个有效预设时触发换绑，保存和回滚由宿主协调。
+home.slint[EU7T]: F:在主页显示每个显示器的当前状态并提供逐屏应用和恢复操作 | R:code:apps/lumatune/ui/models.slint,code:apps/lumatune/ui/components/detail_card.slint,code:apps/lumatune/ui/app.slint,code:apps/lumatune/src/desktop.rs | A:展示桌面与前台覆盖预设，按选中显示器发出应用或恢复请求 | S:选择下拉项只更新当前选择，点击应用才提交目标显示器和预设。不可调校的输出禁用操作。
+preset_editor.slint[EU8L]: F:提供预设编辑、窗口或显示器的实时前后对比以及数值调节 | R:code:apps/lumatune/ui/app.slint,code:apps/lumatune/ui/models.slint,code:apps/lumatune/ui/components/preset_gallery.slint,code:apps/lumatune/ui/components/style.slint,code:apps/lumatune/src/main.rs | A:编辑名称和封面，选择捕获源，拖动对比条，展开参数并通过滑块或数值框修改草稿 | S:未编辑时卸载布局以重置滚动和折叠状态，Rust 接口通过常驻编辑器属性读写。预览两侧共享捕获帧的比例。数值经范围限制，色温保持整数，其余控件使用至多两位小数。
+preset_library.slint[EU5T]: F:呈现预设库的卡片网格和无匹配结果提示 | R:code:apps/lumatune/ui/app.slint,code:apps/lumatune/ui/models.slint,code:apps/lumatune/ui/components/preset_gallery.slint | A:接收宿主筛选后的预设，按索引转发编辑和收藏操作 | S:-
+settings.slint[EU6S]: F:呈现开机自启动开关、关闭行为与主题的横排单选以及关于信息 | R:code:apps/lumatune/ui/app.slint,code:apps/lumatune/ui/components/detail_card.slint,code:crates/lumatune-win/src/settings.rs | A:自启动卡片使用无状态文字的右侧开关，关闭行为使用较小的关闭字形。关闭行为与主题复用支持键盘的单选组，变更交由宿主保存 | S:关闭行为索引与宿主映射一致；未配置时两个选项均未选中，Tab 从首项进入，首次关闭时仍询问。Ctrl 加方向键只移动焦点。
+
+===/<repository>/installer/===
+LumaTune.nsi[OV8M]: F:打包、安装、更新和卸载 LumaTune x64 | R:code:apps/lumatune/lumatune.rc,code:apps/lumatune/build.rs,code:crates/lumatune-win/src/startup.rs | A:比较实际 EXE 版本，写入卸载登记及开始菜单快捷方式，提供可选桌面快捷方式和安装后运行按钮 | S:升级固定登记目录，等版或新版直接退出。安装与卸载共享互斥锁，替换前同卷暂存。完成页说明区域覆盖按钮坐标，需将按钮置于说明文字前并裁剪说明的绘制。运行交给桌面 Shell 并结束安装器。卸载清理登记的快捷方式与指向本安装的当前用户启动项，保留用户数据。
+
